@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SkillSwap – Peer-to-Peer Skill Exchange</title>
+<style>
+  :root {
+    --primary: #4f46e5; --primary-dark: #3730a3; --accent: #f59e0b;
+    --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --muted: #64748b;
+    --border: #e2e8f0; --shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+    --success: #10b981; --danger: #ef4444; --soft: #eef2ff;
+  }
+  body.dark {
+    --bg: #0f172a; --card: #1e293b; --text: #f1f5f9; --muted: #94a3b8;
+    --border: #334155; --shadow: 0 6px 20px rgba(0,0,0,.4); --soft: #1e1b4b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; transition: background .3s, color .3s; min-height: 100vh; }
+  a { color: inherit; text-decoration: none; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  .container { max-width: 1140px; margin: 0 auto; padding: 0 20px; }
+  .muted { color: var(--muted); }
+  .hidden { display: none !important; }
+
+  /* NAV */
+  nav { position: sticky; top: 0; z-index: 50; background: var(--card); border-bottom: 1px solid var(--border); box-shadow: var(--shadow); }
+  .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 12px; }
+  .logo { font-size: 22px; font-weight: 800; color: var(--primary); cursor: pointer; white-space: nowrap; }
+  .logo span { color: var(--accent); }
+  .nav-links { display: flex; gap: 4px; flex-wrap: wrap; }
+  .nav-links button { background: none; border: none; padding: 8px 12px; border-radius: 8px; cursor: pointer; color: var(--muted); font-weight: 500; position: relative; }
+  .nav-links button:hover, .nav-links button.active { color: var(--primary); background: var(--soft); }
+  .nav-actions { display: flex; gap: 8px; align-items: center; position: relative; }
+  .icon-btn { background: none; border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; cursor: pointer; position: relative; }
+  .count { position: absolute; top: -6px; right: -6px; background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 1px 6px; min-width: 18px; text-align: center; }
+  .avatar-btn { border: none; cursor: pointer; border-radius: 50%; }
+  .dropdown { position: absolute; top: 50px; right: 0; width: 320px; max-height: 380px; overflow-y: auto; background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); z-index: 60; }
+  .dropdown-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--border); font-weight: 700; }
+  .notif { padding: 12px 14px; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .notif.unread { background: var(--soft); }
+  .notif small { color: var(--muted); display: block; margin-top: 2px; }
+
+  /* BUTTONS */
+  .btn { display: inline-block; border: none; border-radius: 10px; padding: 10px 18px; cursor: pointer; font-weight: 600; transition: transform .15s, box-shadow .15s, background .2s; }
+  .btn:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-accent { background: var(--accent); color: #111; }
+  .btn-outline { background: transparent; color: var(--primary); border: 2px solid var(--primary); }
+  .btn-ghost { background: var(--border); color: var(--text); }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-small { padding: 6px 12px; font-size: 14px; }
+  .btn-block { width: 100%; }
+
+  /* LAYOUT */
+  section.page { display: none; padding: 40px 0 60px; animation: fade .35s ease; min-height: 70vh; }
+  section.page.active { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  h1 { font-size: 32px; margin-bottom: 8px; }
+  h2 { font-size: 24px; margin-bottom: 14px; }
+  h3 { font-size: 18px; margin-bottom: 6px; }
+  .section-title { text-align: center; margin: 60px 0 28px; }
+  .grid { display: grid; gap: 20px; }
+  .grid-4 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .grid-3 { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .grid-2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px; box-shadow: var(--shadow); }
+  .card.lift { transition: transform .2s; }
+  .card.lift:hover { transform: translateY(-3px); }
+  .hero { background: linear-gradient(135deg, #4f46e5, #7c3aed 60%, #f59e0b); color: #fff; padding: 90px 0; text-align: center; }
+  .hero h1 { font-size: 44px; font-weight: 800; }
+  .hero p { font-size: 18px; opacity: .92; margin: 14px auto 28px; max-width: 620px; }
+  .hero .btn-outline { color: #fff; border-color: #fff; }
+  .hero-buttons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; text-align: center; margin-top: 50px; }
+  .stats .num { font-size: 34px; font-weight: 800; color: var(--primary); }
+  .step-num { width: 44px; height: 44px; border-radius: 50%; background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; margin-bottom: 12px; }
+  .cat-icon { font-size: 32px; margin-bottom: 6px; }
+  .footer { background: var(--card); border-top: 1px solid var(--border); padding: 28px 0; text-align: center; margin-top: 40px; }
+  .footer a { color: var(--primary); margin: 0 10px; cursor: pointer; }
+  .stars { color: var(--accent); letter-spacing: 2px; }
+  .avatar { width: 52px; height: 52px; border-radius: 50%; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px; flex-shrink: 0; }
+  .avatar.lg { width: 88px; height: 88px; font-size: 30px; }
+  .avatar.sm { width: 38px; height: 38px; font-size: 14px; }
+  .head { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
+  .tag { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; margin: 3px 4px 3px 0; }
+  .tag.offer { background: var(--soft); color: var(--primary); }
+  .tag.want { background: rgba(245,158,11,.18); color: #b45309; }
+  body.dark .tag.want { color: #fcd34d; }
+  .tag.remove { cursor: pointer; }
+  .match-badge { background: var(--success); color: #fff; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .pill { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; display: inline-block; }
+  .pill.pending { background: #fef3c7; color: #92400e; }
+  .pill.upcoming { background: #dbeafe; color: #1e40af; }
+  .pill.completed { background: #d1fae5; color: #065f46; }
+  body.dark .pill.pending { background: #78350f; color: #fde68a; }
+  body.dark .pill.upcoming { background: #1e3a8a; color: #bfdbfe; }
+  body.dark .pill.completed { background: #064e3b; color: #a7f3d0; }
+  .empty { text-align: center; padding: 40px; color: var(--muted); grid-column: 1 / -1; }
+  .badge { display: inline-block; background: linear-gradient(135deg, var(--accent), #fb923c); color: #111; padding: 6px 12px; border-radius: 999px; font-weight: 700; font-size: 13px; margin: 4px; }
+  .badge.off { opacity: .35; }
+
+  /* FORMS */
+  .toolbar { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 22px; }
+  .toolbar input { flex: 1; min-width: 220px; }
+  input, select, textarea { padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); outline: none; width: 100%; }
+  input:focus, select:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79,70,229,.2); }
+  .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+  .field label { font-weight: 600; font-size: 14px; }
+  .form-card { max-width: 440px; margin: 0 auto; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .switch { text-align: center; font-size: 14px; margin-top: 14px; }
+  .switch a { color: var(--primary); font-weight: 600; cursor: pointer; }
+  .hint { font-size: 13px; color: var(--muted); background: var(--soft); padding: 10px 12px; border-radius: 10px; margin-top: 10px; }
+
+  /* TABS */
+  .tabs { display: flex; gap: 6px; margin-bottom: 20px; border-bottom: 1px solid var(--border); overflow-x: auto; }
+  .tabs button { background: none; border: none; padding: 10px 16px; cursor: pointer; color: var(--muted); font-weight: 600; border-bottom: 3px solid transparent; white-space: nowrap; }
+  .tabs button.active { color: var(--primary); border-bottom-color: var(--primary); }
+  .swap-card { display: flex; flex-direction: column; gap: 10px; }
+
+  /* MESSAGES */
+  .chat-layout { display: grid; grid-template-columns: 300px 1fr; gap: 0; background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow); height: 620px; }
+  .conv-list { border-right: 1px solid var(--border); overflow-y: auto; }
+  .conv-list h3 { padding: 16px; border-bottom: 1px solid var(--border); }
+  .conv { display: flex; gap: 10px; align-items: center; padding: 12px 14px; cursor: pointer; border-bottom: 1px solid var(--border); }
+  .conv:hover, .conv.active { background: var(--soft); }
+  .conv-info { flex: 1; min-width: 0; }
+  .conv-name { font-weight: 700; display: flex; justify-content: space-between; }
+  .conv-last { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dot { background: var(--primary); color: #fff; border-radius: 999px; font-size: 11px; padding: 0 7px; font-weight: 700; }
+  .chat-panel { display: flex; flex-direction: column; min-width: 0; }
+  .chat-head { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .chat-head .info { flex: 1; min-width: 150px; }
+  .messages { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 8px; background: var(--bg); }
+  .bubble { max-width: 70%; padding: 9px 13px; border-radius: 14px; font-size: 14px; word-wrap: break-word; }
+  .bubble.them { background: var(--card); border: 1px solid var(--border); align-self: flex-start; border-bottom-left-radius: 4px; }
+  .bubble.me { background: var(--primary); color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
+  .bubble.system { background: transparent; color: var(--muted); align-self: center; font-size: 12px; font-style: italic; }
+  .bubble small { display: block; font-size: 11px; opacity: .7; margin-top: 3px; }
+  .composer { display: flex; gap: 10px; padding: 12px; border-top: 1px solid var(--border); }
+  .composer input { flex: 1; }
+  .typing { font-size: 12px; color: var(--muted); padding: 0 18px 8px; min-height: 18px; }
+
+  /* MODAL */
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: none; align-items: center; justify-content: center; z-index: 100; padding: 20px; }
+  .modal-bg.show { display: flex; }
+  .modal { background: var(--card); color: var(--text); border-radius: 16px; padding: 26px; width: 100%; max-width: 460px; box-shadow: var(--shadow); max-height: 90vh; overflow-y: auto; animation: fade .25s ease; }
+  .modal h3 { font-size: 20px; margin-bottom: 14px; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 8px; flex-wrap: wrap; }
+  .stars-pick button { background: none; border: none; font-size: 30px; cursor: pointer; color: #cbd5e1; }
+  .stars-pick button.on { color: var(--accent); }
+
+  /* TOAST */
+  .toast-wrap { position: fixed; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 10px; z-index: 200; max-width: 90vw; }
+  .toast { background: #0f172a; color: #fff; padding: 12px 18px; border-radius: 10px; box-shadow: var(--shadow); animation: fade .3s ease; }
+  .toast.success { background: var(--success); }
+  .toast.error { background: var(--danger); }
+
+  .about-block { margin-bottom: 26px; }
+  .about-block ul { margin-left: 20px; }
+  .about-block li { margin-bottom: 6px; }
+
+  @media (max-width: 800px) {
+    .nav-inner { flex-wrap: wrap; height: auto; padding: 10px 0; }
+    .chat-layout { grid-template-columns: 1fr; height: auto; }
+    .conv-list { max-height: 220px; border-right: none; border-bottom: 1px solid var(--border); }
+    .messages { min-height: 300px; }
+    .hero h1 { font-size: 30px; }
+    .bubble { max-width: 85%; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="container nav-inner">
+    <div class="logo" onclick="show('home')">Skill<span>Swap</span></div>
+    <div class="nav-links" id="navLinks">
+      <button data-page="home" onclick="show('home')">Home</button>
+      <button data-page="discover" onclick="show('discover')">Discover</button>
+      <button data-page="matches" onclick="show('matches')" class="needs-login">Matches</button>
+      <button data-page="swaps" onclick="show('swaps')" class="needs-login">My Swaps</button>
+      <button data-page="messages" onclick="show('messages')" class="needs-login">Messages<span class="count hidden" id="msgCount"></span></button>
+      <button data-page="about" onclick="show('about')">About</button>
+    </div>
+    <div class="nav-actions" id="navActions"></div>
+  </div>
+</nav>
+
+<!-- ============ HOME ============ -->
+<section class="page" id="page-home" style="padding:0">
+  <div class="hero">
+    <div class="container">
+      <h1>Teach what you know. Learn what you don't.</h1>
+      <p>SkillSwap lets college students trade skills with each other. Teach Python, learn Guitar, and never pay for a course again.</p>
+      <div class="hero-buttons">
+        <button class="btn btn-accent" onclick="show('signup')">Get Started</button>
+        <button class="btn btn-outline" onclick="document.getElementById('how').scrollIntoView({behavior:'smooth'})">How it Works</button>
+      </div>
+    </div>
+  </div>
+  <div class="container" style="padding-top:20px">
+    <div class="stats">
+      <div><div class="num" id="statUsers">0</div><div class="muted">Students</div></div>
+      <div><div class="num" id="statSkills">0</div><div class="muted">Skills Offered</div></div>
+      <div><div class="num" id="statSwaps">0</div><div class="muted">Swaps Completed</div></div>
+    </div>
+    <div id="how" class="section-title"><h2>How it Works</h2></div>
+    <div class="grid grid-4">
+      <div class="card"><div class="step-num">1</div><h3>Create Profile</h3><p class="muted">Sign up with your department and year.</p></div>
+      <div class="card"><div class="step-num">2</div><h3>List Skills</h3><p class="muted">Add the skills you offer and the skills you want.</p></div>
+      <div class="card"><div class="step-num">3</div><h3>Get Matched</h3><p class="muted">Find students who want what you offer and offer what you want.</p></div>
+      <div class="card"><div class="step-num">4</div><h3>Swap &amp; Learn</h3><p class="muted">Chat, schedule a session, teach, learn and rate each other.</p></div>
+    </div>
+    <div class="section-title"><h2>Skill Categories</h2></div>
+    <div class="grid grid-4" id="categoryGrid"></div>
+  </div>
+  <footer class="footer">
+    <div class="container">
+      <p><strong>SkillSwap</strong> – Teach what you know. Learn what you don't.</p>
+      <p style="margin:10px 0">
+        <a onclick="show('discover')">Discover</a> · <a onclick="show('about')">About</a> · <a onclick="show('login')">Login</a>
+      </p>
+      <p class="muted" style="font-size:14px">College Project © 2026</p>
+    </div>
+  </footer>
+</section>
+
+<!-- ============ DISCOVER ============ -->
+<section class="page" id="page-discover">
+  <div class="container">
+    <h1>Discover Students</h1>
+    <p class="muted" style="margin-bottom:20px">Find someone to swap skills with.</p>
+    <div class="toolbar">
+      <input id="searchInput" placeholder="Search by name or skill…" oninput="renderDiscover()" />
+      <select id="categoryFilter" onchange="renderDiscover()" style="width:auto">
+        <option value="">All categories</option>
+      </select>
+      <select id="levelFilter" onchange="renderDiscover()" style="width:auto">
+        <option value="">All levels</option>
+        <option>Beginner</option><option>Intermediate</option><option>Advanced</option>
+      </select>
+    </div>
+    <div class="grid grid-3" id="studentGrid"></div>
+  </div>
+</section>
+
+<!-- ============ MATCHES ============ -->
+<section class="page" id="page-matches">
+  <div class="container">
+    <h1>Your Best Matches</h1>
+    <p class="muted" style="margin-bottom:24px">Ranked by mutual exchange: they offer what you want <strong>and</strong> want what you offer.</p>
+    <div class="grid grid-2" id="matchGrid"></div>
+  </div>
+</section>
+
+<!-- ============ MY SWAPS ============ -->
+<section class="page" id="page-swaps">
+  <div class="container">
+    <h1>My Swaps</h1>
+    <p class="muted" style="margin-bottom:20px">Accept requests, track sessions and rate your partners.</p>
+    <div class="tabs" id="swapTabs">
+      <button class="active" data-tab="upcoming" onclick="setSwapTab('upcoming')">Upcoming</button>
+      <button data-tab="pending" onclick="setSwapTab('pending')">Pending Requests</button>
+      <button data-tab="completed" onclick="setSwapTab('completed')">Completed</button>
+    </div>
+    <div class="grid grid-2" id="swapGrid"></div>
+  </div>
+</section>
+
+<!-- ============ MESSAGES ============ -->
+<section class="page" id="page-messages">
+  <div class="container">
+    <h1>Messages</h1>
+    <p class="muted" style="margin-bottom:20px">Chat with your swap partners to plan sessions.</p>
+    <div class="chat-layout">
+      <div class="conv-list" id="convList"></div>
+      <div class="chat-panel" id="chatPanel"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PROFILE ============ -->
+<section class="page" id="page-profile">
+  <div class="container">
+    <div class="card" style="margin-bottom:24px">
+      <div class="row" style="gap:22px">
+        <div class="avatar lg" id="profAvatar"></div>
+        <div style="flex:1;min-width:220px">
+          <h1 id="profTitle" style="font-size:26px"></h1>
+          <p class="muted" id="profDept"></p>
+          <p style="margin-top:6px" id="profBio"></p>
+          <p style="margin-top:6px"><span class="stars" id="profStars"></span> <span class="muted" id="profRating"></span></p>
+        </div>
+      </div>
+    </div>
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px"><h3>Skills I Offer</h3><button class="btn btn-primary btn-small" onclick="openSkillModal('offer')">+ Add</button></div>
+        <div id="profOffers"></div>
+      </div>
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px"><h3>Skills I Want</h3><button class="btn btn-primary btn-small" onclick="openSkillModal('want')">+ Add</button></div>
+        <div id="profWants"></div>
+      </div>
+      <div class="card">
+        <h3>Badges</h3>
+        <div id="profBadges" style="margin-top:8px"></div>
+      </div>
+      <div class="card">
+        <h3>Edit Details</h3>
+        <div class="field"><label>Full name</label><input id="editName" /></div>
+        <div class="field"><label>Department &amp; year</label><input id="editDept" /></div>
+        <div class="field"><label>Bio</label><textarea id="editBio" rows="2"></textarea></div>
+        <button class="btn btn-primary btn-small" onclick="saveProfile()">Save Changes</button>
+      </div>
+      <div class="card" style="grid-column:1/-1">
+        <h3>Completed Swaps</h3>
+        <div id="profHistory" style="margin-top:8px"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ABOUT ============ -->
+<section class="page" id="page-about">
+  <div class="container" style="max-width:820px">
+    <h1>About SkillSwap</h1>
+    <div class="about-block" style="margin-top:20px"><h2>The Idea</h2>
+      <p>SkillSwap is a peer-to-peer learning platform where college students teach each other the skills they know and learn the skills they need. A student who knows Java can swap sessions with a student who knows Guitar, without paying for a course.</p></div>
+    <div class="about-block"><h2>Problem Statement</h2>
+      <p>Online courses and private tutors are expensive. Students with valuable skills have no simple way to share them, and finding a peer with the right skill is slow.</p></div>
+    <div class="about-block"><h2>Objectives</h2>
+      <ul>
+        <li>Let students list the skills they offer and the skills they want.</li>
+        <li>Match students with a mutual skill-exchange score.</li>
+        <li>Support search and filters by category and level.</li>
+        <li>Manage swap requests from request to completion, with ratings.</li>
+        <li>Provide direct messaging between swap partners.</li>
+      </ul></div>
+    <div class="about-block"><h2>Tech Stack</h2>
+      <p>HTML5, CSS3 and vanilla JavaScript in one file. Data is saved in the browser, so no server or database is needed for the demo.</p></div>
+    <div class="about-block"><h2>College Project</h2>
+      <p class="muted">Replace this text with your team, guide and department details before presenting.</p></div>
+  </div>
+</section>
+
+<!-- ============ LOGIN ============ -->
+<section class="page" id="page-login">
+  <div class="container">
+    <div class="card form-card">
+      <h2 style="text-align:center">Login</h2>
+      <div class="field"><label>College email</label><input id="loginEmail" type="email" placeholder="you@college.edu" /></div>
+      <div class="field"><label>Password</label><input id="loginPass" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')login()" /></div>
+      <button class="btn btn-primary btn-block" onclick="login()">Login</button>
+      <div class="hint">Demo accounts: <strong>arun@college.edu</strong> (has sample swaps and messages) or <strong>priya@college.edu</strong>. Password for all: <strong>demo</strong></div>
+      <p class="switch">New here? <a onclick="show('signup')">Create an account</a></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SIGN UP ============ -->
+<section class="page" id="page-signup">
+  <div class="container">
+    <div class="card form-card">
+      <h2 style="text-align:center">Sign Up</h2>
+      <div class="field"><label>Full name</label><input id="signName" placeholder="Your name" /></div>
+      <div class="field"><label>College email</label><input id="signEmail" type="email" placeholder="you@college.edu" /></div>
+      <div class="field"><label>Department &amp; year</label><input id="signDept" placeholder="e.g. IT – II Year" /></div>
+      <div class="field"><label>Password (min 4 characters)</label><input id="signPass" type="password" /></div>
+      <button class="btn btn-accent btn-block" onclick="signup()">Create Account</button>
+      <p class="switch">Already have an account? <a onclick="show('login')">Login</a></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MODALS ============ -->
+<div class="modal-bg" id="requestModal">
+  <div class="modal">
+    <h3>Request a swap with <span id="reqName"></span></h3>
+    <div class="field"><label>I will teach</label><select id="reqMySkill"></select></div>
+    <div class="field"><label>I want to learn</label><select id="reqTheirSkill"></select></div>
+    <div class="field"><label>Proposed date &amp; time</label><input type="datetime-local" id="reqTime" /></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('requestModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="sendRequest()">Send Request</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="skillModal">
+  <div class="modal">
+    <h3 id="skillModalTitle">Add skill</h3>
+    <div class="field"><label>Skill name</label><input id="skillName" placeholder="e.g. Python, Guitar, Figma" /></div>
+    <div id="skillExtra">
+      <div class="field"><label>Category</label>
+        <select id="skillCat"></select></div>
+      <div class="field"><label>Level</label>
+        <select id="skillLevel"><option>Beginner</option><option selected>Intermediate</option><option>Advanced</option></select></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('skillModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveSkill()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="rateModal">
+  <div class="modal">
+    <h3>Rate your session with <span id="rateName"></span></h3>
+    <p class="muted" style="margin-bottom:10px">How was the session?</p>
+    <div class="stars-pick" id="starPick"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('rateModal')">Cancel</button>
+      <button class="btn btn-success" onclick="submitRating()">Submit &amp; Complete</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="profileModal">
+  <div class="modal" id="profileModalBody"></div>
+</div>
+
+<div class="toast-wrap" id="toasts"></div>
+
+<script>
+/* =====================================================
+   DATA & STORAGE
+   ===================================================== */
+const KEY = "skillswap-v2";
+const PALETTE = ["#4f46e5","#ec4899","#0ea5e9","#10b981","#f59e0b","#8b5cf6","#ef4444","#14b8a6","#6366f1","#f97316","#84cc16","#d946ef","#0891b2"];
+const CATEGORIES = [
+  { name: "Programming", icon: "💻" }, { name: "Music", icon: "🎸" }, { name: "Design", icon: "🎨" },
+  { name: "Languages", icon: "🗣️" }, { name: "Academics", icon: "📚" }, { name: "Fitness", icon: "🏋️" },
+  { name: "Cooking", icon: "🍳" }, { name: "Photography", icon: "📷" }
+];
+const REPLIES = [
+  "Sounds good to me! 🙌", "That works for me. What time suits you?", "Thanks for reaching out 😊",
+  "Let's do it! I'll bring my notes.", "Perfect, see you at the session.", "Great, I'm free that day too."
+];
+
+function initialsOf(name) { return name.split(" ").filter(Boolean).map(w => w[0]).join("").slice(0, 2).toUpperCase(); }
+function convKey(a, b) { return [a, b].sort().join("|"); }
+function nowIso() { return new Date().toISOString(); }
+
+function seed() {
+  const mk = (id, name, dept, email, bio, offers, wants, ratings, color) =>
+    ({ id, name, dept, email, password: "demo", bio, offers, wants, ratings, color, initials: initialsOf(name) });
+  const o = (skill, category, level) => ({ skill, category, level });
+  const users = [
+    mk("u_arun", "Arun", "IT – II Year", "arun@college.edu", "Java enthusiast who loves music.", [o("Java","Programming","Advanced")], ["Guitar","Photography"], [4.8,5,4.6], "#4f46e5"),
+    mk("s1", "Priya Sharma", "CSE – II Year", "priya@college.edu", "Loves guitar and classical music.", [o("Guitar","Music","Intermediate")], ["Java"], [4.9,5,4.8], "#ec4899"),
+    mk("s2", "Karthik R", "ECE – II Year", "karthik@college.edu", "Photographer who wants to learn Python.", [o("Photography","Photography","Advanced")], ["Python"], [4.5,4.5], "#0ea5e9"),
+    mk("s3", "Meera Nair", "IT – III Year", "meera@college.edu", "Python mentor and open-source fan.", [o("Python","Programming","Advanced"), o("Java","Programming","Intermediate")], ["Photography"], [4.8,4.9,4.7], "#10b981"),
+    mk("s4", "Sanjay Kumar", "MECH – II Year", "sanjay@college.edu", "Fitness coach in the making.", [o("Gym Training","Fitness","Advanced")], ["Cooking"], [4.7], "#f59e0b"),
+    mk("s5", "Kavya Lakshmi", "AIDS – II Year", "kavya@college.edu", "Home cook and Tamil tutor.", [o("South Indian Cooking","Cooking","Advanced")], ["Guitar","Design"], [4.6,4.6], "#8b5cf6"),
+    mk("s6", "Rahul Verma", "IT – II Year", "rahul@college.edu", "Learning UI/UX for my first app.", [o("Guitar","Music","Beginner")], ["Figma","Design"], [4.2], "#ef4444"),
+    mk("s7", "Anjali Menon", "CSE – III Year", "anjali@college.edu", "Designer who teaches Figma.", [o("Figma","Design","Advanced")], ["Spanish"], [4.9,5], "#14b8a6"),
+    mk("s8", "Vignesh P", "EEE – II Year", "vignesh@college.edu", "Good at maths, learning Spanish.", [o("Maths Tutoring","Academics","Advanced")], ["Spanish"], [4.4], "#6366f1"),
+    mk("s9", "Divya S", "CSE – II Year", "divya@college.edu", "Speaks English, French and Tamil.", [o("French","Languages","Advanced"), o("Spanish","Languages","Intermediate")], ["Photography"], [4.7,4.7], "#f97316"),
+    mk("s10", "Naveen J", "IT – III Year", "naveen@college.edu", "Yoga and running enthusiast.", [o("Yoga","Fitness","Intermediate")], ["Java"], [4.3], "#84cc16"),
+    mk("s11", "Sowmya K", "ECE – III Year", "sowmya@college.edu", "Amateur photographer.", [o("Photography","Photography","Intermediate")], ["Piano"], [4.6], "#d946ef"),
+    mk("s12", "Harish M", "MECH – III Year", "harish@college.edu", "Pianist learning to code.", [o("Piano","Music","Advanced")], ["Python","Java"], [4.0], "#0891b2")
+  ];
+  const swaps = [
+    { id: "sw1", a: "u_arun", b: "s3", aTeaches: "Java", bTeaches: "Python", time: "2026-10-24T17:00", status: "upcoming", myRating: null, partnerRated: false },
+    { id: "sw2", a: "u_arun", b: "s1", aTeaches: "Java", bTeaches: "Guitar", time: "2026-10-12T16:00", status: "completed", myRating: 5, partnerRated: true },
+    { id: "sw3", a: "s7", b: "u_arun", aTeaches: "Figma", bTeaches: "Java", time: "2026-10-27T11:00", status: "pending", myRating: null, partnerRated: false }
+  ];
+  const messages = {};
+  messages[convKey("u_arun","s1")] = [
+    { from: "s1", text: "Hi Arun! Shall we do the Java session this weekend?", time: "2026-10-10T10:00:00Z", read: true },
+    { from: "u_arun", text: "Yes, Saturday 4pm works for me 👍", time: "2026-10-10T10:05:00Z", read: true },
+    { from: "s1", text: "Great, see you then!", time: "2026-10-10T10:07:00Z", read: true }
+  ];
+  messages[convKey("u_arun","s3")] = [
+    { from: "u_arun", text: "Hi Meera, I'd like to start with Python basics. Is that okay?", time: "2026-10-20T09:00:00Z", read: true },
+    { from: "s3", text: "Absolutely! Let's begin with lists and dictionaries.", time: "2026-10-20T09:10:00Z", read: false }
+  ];
+  messages[convKey("s7","u_arun")] = [
+    { from: "s7", text: "Hi! I saw you teach Java. Would you swap for Figma basics?", time: "2026-10-19T15:00:00Z", read: false }
+  ];
+  const notifications = [
+    { text: "Anjali Menon sent you a swap request", time: "2026-10-19T15:00:00Z", read: false },
+    { text: "Meera Nair sent you a new message", time: "2026-10-20T09:10:00Z", read: false },
+    { text: "Session with Priya Sharma completed", time: "2026-10-12T17:00:00Z", read: true }
+  ];
+  return { users, swaps, messages, notifications, currentUserId: null, dark: false, nextId: 100 };
+}
+
+function load() {
+  try { const raw = localStorage.getItem(KEY); if (raw) return JSON.parse(raw); } catch (e) {}
+  return seed();
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+let state = load();
+const ui = { page: "home", activeConv: null, swapTab: "upcoming", rateSwapId: null, rateStars: 5, skillType: null, reqTarget: null };
+
+/* =====================================================
+   HELPERS
+   ===================================================== */
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+function byId(id) { return state.users.find(u => u.id === id); }
+function me() { return state.currentUserId ? byId(state.currentUserId) : null; }
+function avg(arr) { return arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0; }
+function starStr(r) { const f = Math.round(r); return "★".repeat(f) + "☆".repeat(5 - f); }
+function offerNames(u) { return u.offers.map(o => o.skill); }
+function fmtDate(iso) {
+  const d = new Date(iso);
+  return d.toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+}
+function fmtShort(iso) { return new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); }
+function tags(list, cls) { return list.length ? list.map(s => `<span class="tag ${cls}">${esc(s)}</span>`).join("") : '<span class="muted" style="font-size:14px">None yet</span>'; }
+function offerTags(u) { return u.offers.length ? u.offers.map(o => `<span class="tag offer">${esc(o.skill)} · ${esc(o.level)}</span>`).join("") : '<span class="muted" style="font-size:14px">None yet</span>'; }
+function matchScore(a, b) {
+  let s = 0;
+  offerNames(b).forEach(x => { if (a.wants.includes(x)) s += 50; });
+  offerNames(a).forEach(x => { if (b.wants.includes(x)) s += 50; });
+  return s;
+}
+function unreadCount() {
+  const u = me(); if (!u) return 0;
+  return Object.keys(state.messages).filter(k => k.split("|").includes(u.id))
+    .reduce((n, k) => n + state.messages[k].filter(m => m.from !== u.id && !m.read).length, 0);
+}
+function unreadNotifs() { return state.notifications.filter(n => !n.read).length; }
+function notify(text) { state.notifications.unshift({ text, time: nowIso(), read: false }); }
+function avatarHtml(u, extra = "") {
+  return `<div class="avatar ${extra}" style="background:${u.color}">${esc(u.initials)}</div>`;
+}
+function swapsOfMe() { const u = me(); return u ? state.swaps.filter(s => s.a === u.id || s.b === u.id) : []; }
+function swapView(s) {
+  const u = me(); const isA = s.a === u.id;
+  return {
+    partner: byId(isA ? s.b : s.a),
+    teach: isA ? s.aTeaches : s.bTeaches,
+    learn: isA ? s.bTeaches : s.aTeaches,
+    incoming: !isA && s.status === "pending",
+    outgoing: isA && s.status === "pending"
+  };
+}
+
+function toast(msg, type = "") {
+  const t = document.createElement("div");
+  t.className = "toast " + type; t.textContent = msg;
+  document.getElementById("toasts").appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+function needLogin() {
+  if (me()) return true;
+  toast("Please log in first.", "error");
+  show("login"); return false;
+}
+
+/* =====================================================
+   ROUTING & RENDER
+   ===================================================== */
+const PROTECTED = ["matches", "swaps", "messages", "profile"];
+
+function show(page) {
+  if (PROTECTED.includes(page) && !me()) { toast("Please log in to view this page.", "error"); page = "login"; }
+  ui.page = page;
+  document.querySelectorAll("section.page").forEach(s => s.classList.remove("active"));
+  document.getElementById("page-" + page).classList.add("active");
+  document.querySelectorAll("#navLinks button").forEach(b => b.classList.toggle("active", b.dataset.page === page));
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  render();
+}
+
+function render() {
+  renderNav();
+  const p = ui.page;
+  if (p === "home") renderHome();
+  if (p === "discover") renderDiscover();
+  if (p === "matches") renderMatches();
+  if (p === "swaps") renderSwaps();
+  if (p === "messages") renderMessages();
+  if (p === "profile") renderProfile();
+}
+
+function renderNav() {
+  const u = me();
+  document.querySelectorAll(".needs-login").forEach(b => b.classList.toggle("hidden", !u));
+  const mc = unreadCount();
+  const badge = document.getElementById("msgCount");
+  badge.textContent = mc; badge.classList.toggle("hidden", mc === 0);
+  const nav = document.getElementById("navActions");
+  if (u) {
+    const n = unreadNotifs();
+    nav.innerHTML = `
+      <button class="icon-btn" title="Notifications" onclick="toggleDropdown()">🔔${n ? `<span class="count">${n}</span>` : ""}</button>
+      <button class="icon-btn" onclick="toggleDark()" title="Dark mode">${state.dark ? "☀️" : "🌙"}</button>
+      <button class="avatar-btn" onclick="show('profile')" title="My profile">${avatarHtml(u, "sm")}</button>
+      <button class="btn btn-ghost btn-small" onclick="logout()">Logout</button>
+      <div id="dropdownHost"></div>`;
+    if (dropdownOpen) renderDropdown();
+  } else {
+    nav.innerHTML = `
+      <button class="icon-btn" onclick="toggleDark()" title="Dark mode">${state.dark ? "☀️" : "🌙"}</button>
+      <button class="btn btn-outline btn-small" onclick="show('login')">Login</button>
+      <button class="btn btn-primary btn-small" onclick="show('signup')">Sign Up</button>`;
+  }
+}
+
+function renderHome() {
+  document.getElementById("statUsers").textContent = state.users.length;
+  const skills = new Set(); state.users.forEach(u => u.offers.forEach(o => skills.add(o.skill)));
+  document.getElementById("statSkills").textContent = skills.size;
+  document.getElementById("statSwaps").textContent = state.swaps.filter(s => s.status === "completed").length;
+  document.getElementById("categoryGrid").innerHTML = CATEGORIES.map(c => {
+    const n = state.users.filter(u => u.offers.some(o => o.category === c.name)).length;
+    return `<div class="card lift" style="text-align:center;cursor:pointer" onclick="filterByCategory('${c.name}')">
+      <div class="cat-icon">${c.icon}</div><h3>${c.name}</h3><p class="muted" style="font-size:14px">${n} teachers</p></div>`;
+  }).join("");
+}
+
+function filterByCategory(name) {
+  show("discover");
+  document.getElementById("categoryFilter").value = name;
+  renderDiscover();
+}
+
+function renderDiscover() {
+  const catSel = document.getElementById("categoryFilter");
+  if (catSel.options.length <= 1) {
+    catSel.innerHTML = `<option value="">All categories</option>` + CATEGORIES.map(c => `<option>${c.name}</option>`).join("");
+  }
+  const q = document.getElementById("searchInput").value.trim().toLowerCase();
+  const cat = catSel.value, lvl = document.getElementById("levelFilter").value;
+  const cur = me();
+  const list = state.users.filter(u => {
+    if (cur && u.id === cur.id) return false;
+    const mq = !q || u.name.toLowerCase().includes(q) || u.offers.some(o => o.skill.toLowerCase().includes(q)) || u.wants.some(w => w.toLowerCase().includes(q));
+    const mc = !cat || u.offers.some(o => o.category === cat);
+    const ml = !lvl || u.offers.some(o => o.level === lvl);
+    return mq && mc && ml;
+  });
+  document.getElementById("studentGrid").innerHTML = list.length ? list.map(userCard).join("")
+    : `<div class="empty">No students match your search. Try another skill or filter.</div>`;
+}
+
+function userCard(u) {
+  return `
+  <div class="card lift">
+    <div class="head">${avatarHtml(u)}
+      <div style="flex:1;min-width:0"><h3>${esc(u.name)}</h3><div class="muted" style="font-size:14px">${esc(u.dept)}</div></div>
+      <div style="text-align:right"><div class="stars" style="font-size:13px">${starStr(avg(u.ratings))}</div><div class="muted" style="font-size:12px">${avg(u.ratings).toFixed(1)}</div></div>
+    </div>
+    <p class="muted" style="font-size:14px;margin-bottom:10px">${esc(u.bio)}</p>
+    <div><strong style="font-size:13px">Offers</strong><br>${offerTags(u)}</div>
+    <div style="margin:8px 0 14px"><strong style="font-size:13px">Wants</strong><br>${tags(u.wants, "want")}</div>
+    <div class="row">
+      <button class="btn btn-primary btn-small" style="flex:1" onclick="openRequest('${u.id}')">Request Swap</button>
+      <button class="btn btn-outline btn-small" onclick="openChat('${u.id}')">Message</button>
+      <button class="btn btn-ghost btn-small" onclick="viewProfile('${u.id}')">View</button>
+    </div>
+  </div>`;
+}
+
+function renderMatches() {
+  const cur = me();
+  const scored = state.users.filter(u => u.id !== cur.id)
+    .map(u => ({ u, s: matchScore(cur, u) })).filter(x => x.s > 0).sort((a, b) => b.s - a.s);
+  document.getElementById("matchGrid").innerHTML = scored.length ? scored.map(({ u, s }) => `
+    <div class="card lift">
+      <div class="head">${avatarHtml(u)}
+        <div style="flex:1;min-width:0"><h3>${esc(u.name)}</h3><div class="muted" style="font-size:14px">${esc(u.dept)}</div></div>
+        <span class="match-badge">${s}% match</span>
+      </div>
+      <div><strong style="font-size:13px">They offer</strong><br>${tags(offerNames(u), "offer")}</div>
+      <div style="margin:8px 0 14px"><strong style="font-size:13px">They want</strong><br>${tags(u.wants, "want")}</div>
+      <div class="row">
+        <button class="btn btn-primary btn-small" style="flex:1" onclick="openRequest('${u.id}')">Request Swap</button>
+        <button class="btn btn-outline btn-small" onclick="openChat('${u.id}')">Message</button>
+      </div>
+    </div>`).join("") : `<div class="empty">No matches yet. Add skills you want on your profile to find partners.</div>`;
+}
+
+function setSwapTab(tab) { ui.swapTab = tab; renderSwaps(); }
+
+function renderSwaps() {
+  document.querySelectorAll("#swapTabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === ui.swapTab));
+  const cur = me();
+  const mine = swapsOfMe().filter(s => {
+    if (ui.swapTab === "pending") return s.status === "pending";
+    return s.status === ui.swapTab;
+  });
+  const g = document.getElementById("swapGrid");
+  if (!mine.length) {
+    g.innerHTML = `<div class="empty">No ${ui.swapTab === "pending" ? "pending requests" : ui.swapTab + " swaps"} yet. ${ui.swapTab === "upcoming" ? "Request a swap from Discover to get started." : ""}</div>`;
+    return;
+  }
+  g.innerHTML = mine.map(s => {
+    const v = swapView(s);
+    let actions = "";
+    if (v.incoming) actions = `<button class="btn btn-success btn-small" onclick="acceptSwap('${s.id}')">Accept</button>
+                               <button class="btn btn-danger btn-small" onclick="declineSwap('${s.id}')">Decline</button>`;
+    else if (v.outgoing) actions = `<span class="muted" style="font-size:14px">Waiting for ${esc(v.partner.name)} to respond…</span>
+                                    <button class="btn btn-ghost btn-small" onclick="cancelSwap('${s.id}')">Cancel</button>`;
+    else if (s.status === "upcoming") actions = `<button class="btn btn-success btn-small" onclick="openRate('${s.id}')">Mark Complete &amp; Rate</button>`;
+    else actions = `<span class="muted" style="font-size:14px">Your rating: ${s.myRating ? starStr(s.myRating) : "—"}</span>`;
+    const label = s.status === "pending" ? "Pending" : s.status === "upcoming" ? "Upcoming" : "Completed";
+    return `
+    <div class="card swap-card">
+      <div class="row" style="justify-content:space-between">
+        <span class="pill ${s.status}">${label}</span>
+        <span class="muted" style="font-size:13px">📅 ${fmtDate(s.time)}</span>
+      </div>
+      <div class="head">${avatarHtml(v.partner, "sm")}<h3 style="margin:0">${esc(v.partner.name)}</h3></div>
+      <p><span class="tag offer">You teach: ${esc(v.teach)}</span> <span class="tag want">You learn: ${esc(v.learn)}</span></p>
+      <div class="row">${actions}</div>
+      <div class="row"><button class="btn btn-outline btn-small" onclick="openChat('${v.partner.id}')">💬 Message ${esc(v.partner.name.split(" ")[0])}</button></div>
+    </div>`;
+  }).join("");
+}
+
+/* ---------- MESSAGES ---------- */
+function renderMessages() {
+  const cur = me();
+  const keys = Object.keys(state.messages).filter(k => k.split("|").includes(cur.id))
+    .sort((a, b) => lastTime(b) - lastTime(a));
+  if (!keys.length) { document.getElementById("convList").innerHTML = ""; document.getElementById("chatPanel").innerHTML = `<div class="empty">No conversations yet. Open a profile and tap Message to start chatting.</div>`; return; }
+  if (!ui.activeConv || !keys.includes(ui.activeConv)) ui.activeConv = keys[0];
+
+  document.getElementById("convList").innerHTML = `<h3>Conversations</h3>` + keys.map(k => {
+    const pid = k.split("|").find(x => x !== cur.id), p = byId(pid);
+    const msgs = state.messages[k], last = msgs[msgs.length - 1];
+    const unread = msgs.filter(m => m.from !== cur.id && !m.read).length;
+    return `<div class="conv ${k === ui.activeConv ? "active" : ""}" onclick="selectConv('${k}')">
+      ${avatarHtml(p, "sm")}
+      <div class="conv-info">
+        <div class="conv-name"><span>${esc(p.name)}</span>${unread ? `<span class="dot">${unread}</span>` : ""}</div>
+        <div class="conv-last">${last ? esc(last.text) : "Say hello 👋"}</div>
+      </div></div>`;
+  }).join("");
+
+  const pid = ui.activeConv.split("|").find(x => x !== cur.id), p = byId(pid);
+  const msgs = state.messages[ui.activeConv];
+  msgs.forEach(m => { if (m.from !== cur.id) m.read = true; });
+  save(); renderNav();
+
+  const activeSwap = swapsOfMe().find(s => (s.a === pid || s.b === pid) && s.status !== "declined");
+  document.getElementById("chatPanel").innerHTML = `
+    <div class="chat-head">
+      ${avatarHtml(p, "sm")}
+      <div class="info"><strong>${esc(p.name)}</strong><div class="muted" style="font-size:13px">${esc(p.dept)}${activeSwap ? " · Swap " + (activeSwap.status === "pending" ? "pending" : activeSwap.status) : ""}</div></div>
+      <button class="btn btn-ghost btn-small" onclick="viewProfile('${p.id}')">Profile</button>
+      <button class="btn btn-primary btn-small" onclick="openRequest('${p.id}')">Request Swap</button>
+    </div>
+    <div class="messages" id="msgBox">
+      ${msgs.length ? msgs.map(m => {
+        const cls = m.from === cur.id ? "me" : "them";
+        return `<div class="bubble ${cls}">${esc(m.text)}<small>${fmtShort(m.time)}</small></div>`;
+      }).join("") : `<div class="bubble system">No messages yet. Say hi!</div>`}
+    </div>
+    <div class="typing" id="typing"></div>
+    <div class="composer">
+      <input id="msgInput" placeholder="Type a message…" onkeydown="if(event.key==='Enter')sendMessage()" />
+      <button class="btn btn-primary" onclick="sendMessage()">Send</button>
+    </div>`;
+  const box = document.getElementById("msgBox"); box.scrollTop = box.scrollHeight;
+}
+
+function lastTime(key) { const m = state.messages[key]; return m.length ? new Date(m[m.length - 1].time).getTime() : 0; }
+function selectConv(k) { ui.activeConv = k; renderMessages(); }
+
+function openChat(uid) {
+  if (!needLogin()) return;
+  const k = convKey(me().id, uid);
+  if (!state.messages[k]) state.messages[k] = [];
+  ui.activeConv = k; save();
+  closeModal("profileModal");
+  show("messages");
+}
+
+function addMessage(key, from, text) {
+  const cur = me();
+  state.messages[key].push({ from, text, time: nowIso(), read: from === cur.id });
+  save();
+}
+
+function sendMessage() {
+  const input = document.getElementById("msgInput");
+  const text = input.value.trim();
+  if (!text) return;
+  const cur = me(), key = ui.activeConv, pid = key.split("|").find(x => x !== cur.id);
+  addMessage(key, cur.id, text);
+  renderMessages();
+  // partner replies after a short delay (simulated partner)
+  const typing = () => { const t = document.getElementById("typing"); if (t && ui.activeConv === key) t.textContent = byId(pid).name.split(" ")[0] + " is typing…"; };
+  setTimeout(typing, 400);
+  setTimeout(() => {
+    const reply = REPLIES[Math.floor(Math.random() * REPLIES.length)];
+    addMessage(key, pid, reply);
+    const partnerFirst = byId(pid).name.split(" ")[0];
+    if (ui.activeConv === key && ui.page === "messages") renderMessages();
+    else { notify("New message from " + partnerFirst); save(); renderNav(); }
+  }, 1400);
+}
+
+/* ---------- SWAP REQUEST ---------- */
+function openRequest(uid) {
+  if (!needLogin()) return;
+  const cur = me();
+  const target = byId(uid);
+  if (cur.id === uid) { toast("You can't swap with yourself.", "error"); return; }
+  if (!cur.offers.length) { toast("Add a skill you offer on your profile first.", "error"); show("profile"); return; }
+  if (!target.offers.length) { toast(target.name + " hasn't listed any skills yet.", "error"); return; }
+  ui.reqTarget = uid;
+  document.getElementById("reqName").textContent = target.name;
+  document.getElementById("reqMySkill").innerHTML = cur.offers.map(o => `<option>${esc(o.skill)}</option>`).join("");
+  document.getElementById("reqTheirSkill").innerHTML = target.offers.map(o => `<option>${esc(o.skill)}</option>`).join("");
+  const d = new Date(Date.now() + 2 * 86400000); d.setHours(17, 0, 0, 0);
+  document.getElementById("reqTime").value = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  openModal("requestModal");
+}
+
+function sendRequest() {
+  const cur = me(), target = byId(ui.reqTarget);
+  const mySkill = document.getElementById("reqMySkill").value;
+  const theirSkill = document.getElementById("reqTheirSkill").value;
+  const time = document.getElementById("reqTime").value;
+  if (!time) { toast("Please pick a date and time.", "error"); return; }
+  if (new Date(time) < new Date()) { toast("Please pick a time in the future.", "error"); return; }
+  const id = "sw" + (state.nextId++);
+  state.swaps.push({ id, a: cur.id, b: target.id, aTeaches: mySkill, bTeaches: theirSkill, time, status: "pending", myRating: null, partnerRated: false });
+  const key = convKey(cur.id, target.id);
+  if (!state.messages[key]) state.messages[key] = [];
+  state.messages[key].push({ from: "system", text: `Swap requested: you teach ${mySkill}, you learn ${theirSkill} on ${fmtDate(time)}.`, time: nowIso(), read: true });
+  notify(`Swap request sent to ${target.name}`);
+  save(); closeModal("requestModal");
+  toast("Swap request sent to " + target.name + "!", "success");
+  // Simulated partner accepts after a moment
+  setTimeout(() => {
+    const s = state.swaps.find(x => x.id === id);
+    if (s && s.status === "pending") {
+      s.status = "upcoming";
+      state.messages[key].push({ from: target.id, text: "Hi! I'd love to swap. See you at the session 🙂", time: nowIso(), read: false });
+      notify(`${target.name} accepted your swap request`);
+      save(); render();
+      toast(target.name + " accepted your request!", "success");
+    }
+  }, 2500);
+  render();
+}
+
+function acceptSwap(id) {
+  const s = state.swaps.find(x => x.id === id); if (!s) return;
+  s.status = "upcoming";
+  const key = convKey(s.a, s.b);
+  state.messages[key] = state.messages[key] || [];
+  state.messages[key].push({ from: "system", text: "Swap accepted. Plan the session here.", time: nowIso(), read: true });
+  notify(`You accepted ${byId(s.a).name}'s request`);
+  save(); toast("Swap accepted!", "success"); render();
+}
+function declineSwap(id) {
+  const s = state.swaps.find(x => x.id === id); if (!s) return;
+  s.status = "declined"; notify(`You declined ${byId(s.a).name}'s request`);
+  save(); toast("Request declined.", "error"); render();
+}
+function cancelSwap(id) {
+  state.swaps = state.swaps.filter(x => x.id !== id);
+  save(); toast("Request cancelled."); render();
+}
+
+/* ---------- RATING & COMPLETION ---------- */
+function openRate(id) {
+  ui.rateSwapId = id; ui.rateStars = 5;
+  const s = state.swaps.find(x => x.id === id);
+  const v = swapView(s);
+  document.getElementById("rateName").textContent = v.partner.name;
+  renderStarPick();
+  openModal("rateModal");
+}
+function renderStarPick() {
+  document.getElementById("starPick").innerHTML = [1,2,3,4,5].map(n =>
+    `<button class="${n <= ui.rateStars ? "on" : ""}" onclick="setStars(${n})">★</button>`).join("");
+}
+function setStars(n) { ui.rateStars = n; renderStarPick(); }
+
+function submitRating() {
+  const s = state.swaps.find(x => x.id === ui.rateSwapId); if (!s) return;
+  const cur = me(); const v = swapView(s);
+  s.status = "completed"; s.myRating = ui.rateStars;
+  v.partner.ratings.push(ui.rateStars);
+  // partner rates you back (simulated, 5 stars for a good session)
+  s.partnerRated = true; cur.ratings.push(5);
+  const key = convKey(s.a, s.b);
+  state.messages[key] = state.messages[key] || [];
+  state.messages[key].push({ from: "system", text: "Session completed. Thanks for swapping skills!", time: nowIso(), read: true });
+  notify(`Session with ${v.partner.name} completed`);
+  save(); closeModal("rateModal");
+  toast("Session completed. Thanks for rating!", "success");
+  render();
+}
+
+/* ---------- PROFILE ---------- */
+function renderProfile() {
+  const u = me();
+  document.getElementById("profAvatar").style.background = u.color;
+  document.getElementById("profAvatar").textContent = u.initials;
+  document.getElementById("profTitle").textContent = u.name;
+  document.getElementById("profDept").textContent = u.dept;
+  document.getElementById("profBio").textContent = u.bio;
+  const r = avg(u.ratings);
+  document.getElementById("profStars").textContent = u.ratings.length ? starStr(r) : "No ratings yet";
+  document.getElementById("profRating").textContent = u.ratings.length ? `${r.toFixed(1)} · ${u.ratings.length} rating${u.ratings.length > 1 ? "s" : ""}` : "";
+  document.getElementById("profOffers").innerHTML = u.offers.length ? u.offers.map((o, i) =>
+    `<span class="tag offer">${esc(o.skill)} · ${esc(o.level)} <span class="tag remove" onclick="removeSkill('offer',${i})">✕</span></span>`).join("") : '<p class="muted">No skills yet. Add one to start matching.</p>';
+  document.getElementById("profWants").innerHTML = u.wants.length ? u.wants.map((w, i) =>
+    `<span class="tag want">${esc(w)} <span class="tag remove" onclick="removeSkill('want',${i})">✕</span></span>`).join("") : '<p class="muted">No wishes yet. Add a skill you want to learn.</p>';
+  const completed = swapsOfMe().filter(s => s.status === "completed").length;
+  const badges = [
+    ["🏅 First Swap", completed >= 1],
+    ["⭐ 5-Star Teacher", u.ratings.length >= 2 && r >= 4.8],
+    ["🤝 Helpful Peer", completed >= 2]
+  ];
+  document.getElementById("profBadges").innerHTML = badges.map(([t, on]) => `<span class="badge ${on ? "" : "off"}">${t}</span>`).join("");
+  document.getElementById("profHistory").innerHTML = completed ? swapsOfMe().filter(s => s.status === "completed").map(s => {
+    const v = swapView(s);
+    return `<p style="margin-bottom:8px">✅ ${esc(v.teach)} ↔ ${esc(v.learn)} with <strong>${esc(v.partner.name)}</strong> · ${fmtDate(s.time)}</p>`;
+  }).join("") : '<p class="muted">No completed swaps yet.</p>';
+  document.getElementById("editName").value = u.name;
+  document.getElementById("editDept").value = u.dept;
+  document.getElementById("editBio").value = u.bio;
+}
+
+function openSkillModal(type) {
+  ui.skillType = type;
+  document.getElementById("skillModalTitle").textContent = type === "offer" ? "Add a skill you offer" : "Add a skill you want";
+  document.getElementById("skillName").value = "";
+  document.getElementById("skillExtra").classList.toggle("hidden", type !== "offer");
+  document.getElementById("skillCat").innerHTML = CATEGORIES.map(c => `<option>${c.name}</option>`).join("");
+  document.getElementById("skillLevel").value = "Intermediate";
+  openModal("skillModal");
+}
+
+function saveSkill() {
+  const u = me(); const name = document.getElementById("skillName").value.trim();
+  if (!name) { toast("Please enter a skill name.", "error"); return; }
+  if (ui.skillType === "offer") {
+    if (u.offers.some(o => o.skill.toLowerCase() === name.toLowerCase())) { toast("You already offer that skill.", "error"); return; }
+    u.offers.push({ skill: name, category: document.getElementById("skillCat").value, level: document.getElementById("skillLevel").value });
+  } else {
+    if (u.wants.some(w => w.toLowerCase() === name.toLowerCase())) { toast("You already want that skill.", "error"); return; }
+    u.wants.push(name);
+  }
+  save(); closeModal("skillModal"); toast("Skill added!", "success"); renderProfile();
+}
+
+function removeSkill(type, i) {
+  const u = me();
+  if (type === "offer") u.offers.splice(i, 1); else u.wants.splice(i, 1);
+  save(); renderProfile();
+}
+
+function saveProfile() {
+  const u = me();
+  const name = document.getElementById("editName").value.trim();
+  if (!name) { toast("Name can't be empty.", "error"); return; }
+  u.name = name; u.initials = initialsOf(name);
+  u.dept = document.getElementById("editDept").value.trim() || u.dept;
+  u.bio = document.getElementById("editBio").value.trim();
+  save(); toast("Profile saved.", "success"); renderNav(); renderProfile();
+}
+
+/* ---------- PARTNER PROFILE MODAL ---------- */
+function viewProfile(uid) {
+  const u = byId(uid); const cur = me();
+  const score = cur ? matchScore(cur, u) : 0;
+  document.getElementById("profileModalBody").innerHTML = `
+    <div class="head">${avatarHtml(u, "lg")}
+      <div><h3 style="font-size:22px">${esc(u.name)}</h3><div class="muted">${esc(u.dept)}</div>
+      <div class="stars" style="margin-top:4px">${u.ratings.length ? starStr(avg(u.ratings)) + " " + avg(u.ratings).toFixed(1) : "No ratings yet"}</div></div>
+    </div>
+    <p style="margin:10px 0">${esc(u.bio)}</p>
+    ${score ? `<p><span class="match-badge">${score}% match with you</span></p>` : ""}
+    <div style="margin:12px 0"><strong>Offers</strong><br>${offerTags(u)}</div>
+    <div style="margin-bottom:12px"><strong>Wants</strong><br>${tags(u.wants, "want")}</div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('profileModal')">Close</button>
+      <button class="btn btn-outline" onclick="openChat('${u.id}')">Message</button>
+      <button class="btn btn-primary" onclick="closeModal('profileModal');openRequest('${u.id}')">Request Swap</button>
+    </div>`;
+  openModal("profileModal");
+}
+
+/* ---------- AUTH ---------- */
+function login() {
+  const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+  const pass = document.getElementById("loginPass").value;
+  const u = state.users.find(x => x.email.toLowerCase() === email && x.password === pass);
+  if (!u) { toast("Wrong email or password.", "error"); return; }
+  state.currentUserId = u.id; save();
+  toast("Welcome back, " + u.name.split(" ")[0] + "!", "success");
+  show("discover");
+}
+
+function signup() {
+  const name = document.getElementById("signName").value.trim();
+  const email = document.getElementById("signEmail").value.trim().toLowerCase();
+  const dept = document.getElementById("signDept").value.trim() || "Student";
+  const pass = document.getElementById("signPass").value;
+  if (!name) { toast("Please enter your name.", "error"); return; }
+  if (!/^\S+@\S+\.\S+$/.test(email)) { toast("Please enter a valid email.", "error"); return; }
+  if (state.users.some(u => u.email.toLowerCase() === email)) { toast("That email already has an account.", "error"); return; }
+  if (pass.length < 4) { toast("Password must be at least 4 characters.", "error"); return; }
+  const u = { id: "u" + (state.nextId++), name, dept, email, password: pass, bio: "New to SkillSwap!", offers: [], wants: [], ratings: [], color: PALETTE[state.users.length % PALETTE.length], initials: initialsOf(name) };
+  state.users.push(u); state.currentUserId = u.id;
+  notify("Welcome to SkillSwap! Add your skills to start matching.");
+  save(); toast("Account created. Add your skills to get matched!", "success");
+  show("profile");
+}
+
+function logout() {
+  state.currentUserId = null; save(); toast("Logged out."); show("home");
+}
+
+/* ---------- MODALS / DROPDOWN / THEME ---------- */
+function openModal(id) { document.getElementById(id).classList.add("show"); }
+function closeModal(id) { document.getElementById(id).classList.remove("show"); }
+document.querySelectorAll(".modal-bg").forEach(m => m.addEventListener("click", e => { if (e.target === m) m.classList.remove("show"); }));
+
+let dropdownOpen = false;
+function toggleDropdown() {
+  dropdownOpen = !dropdownOpen;
+  if (dropdownOpen) renderDropdown(); else { const h = document.getElementById("dropdownHost"); if (h) h.innerHTML = ""; }
+}
+function renderDropdown() {
+  const host = document.getElementById("dropdownHost"); if (!host) return;
+  const list = state.notifications.slice(0, 15);
+  host.innerHTML = `<div class="dropdown">
+    <div class="dropdown-head"><span>Notifications</span><button class="btn btn-ghost btn-small" onclick="markAllRead()">Mark all read</button></div>
+    ${list.length ? list.map(n => `<div class="notif ${n.read ? "" : "unread"}">${esc(n.text)}<small>${fmtShort(n.time)}</small></div>`).join("") : '<div class="notif muted">No notifications yet.</div>'}
+  </div>`;
+}
+function markAllRead() { state.notifications.forEach(n => n.read = true); save(); renderNav(); renderDropdown(); }
+
+function toggleDark() {
+  state.dark = !state.dark; document.body.classList.toggle("dark", state.dark); save(); renderNav();
+}
+
+/* ---------- INIT ---------- */
+document.body.classList.toggle("dark", !!state.dark);
+document.addEventListener("click", e => {
+  if (dropdownOpen && !e.target.closest(".dropdown") && !e.target.closest(".icon-btn")) { dropdownOpen = false; renderNav(); }
+});
+show("home");
+</script>
+</body>
+</html>
