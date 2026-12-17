@@ -4,7 +4,7 @@
 
 SkillSwap is a peer-to-peer learning platform where college students exchange skills instead of paying for courses. A student who knows Java can swap sessions with a student who knows Guitar.
 
-This project was built as a college project (Object Oriented Programming / Data Structures course, IT Department, Meenakshi Sundararajan Engineering College).
+This project was built as a college project (IT Department, Meenakshi Sundararajan Engineering College).
 
 ## Features
 
